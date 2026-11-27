@@ -7,8 +7,8 @@ A long build can keep running after the assistant has finished its turn. This pa
 ## A build from start to finish
 
 1. The assistant starts a finite command such as `npm test` with `exec_command` and a short `yield_time_ms`. If the command finishes immediately, the assistant already has its result.
-2. If the executor returns a running session, the assistant calls `wake_on_exec_completion` in the same turn with, for example, `{"session_id":123}`. Once registration succeeds, the assistant can finish its turn. If the command already exited before registration, the tool gives it the result ID to read immediately.
-3. Once the command exits and its original turn finishes normally, the host queues a notice in that chat. The notice carries a result ID. On the next turn the assistant calls the same tool with `{"result_id":"<ID from notice>"}` to retrieve the status, exit code and the last 4,000 UTF-16 code units of recorded output. Output stays in the tool response.
+2. If the executor returns a running session, the assistant calls `wake_on_exec_completion` in the same turn with, for example, `{"session_id":123}`. If all that remains is to wait, the registration receipt prompts the assistant to tell the user what is still running and what it will check on return. If the command already exited before registration, the tool gives it the result ID to read immediately.
+3. Once the command exits and its original turn finishes normally, the host queues a notice in that chat. On the next turn the assistant calls the same tool with `{"result_id":"<ID from notice>"}` to retrieve the status, exit code and the last 4,000 UTF-16 code units of recorded output. The notice prompts the assistant to report the verified outcome or blocker in the user’s language, or give a brief update if another registered command is still running. Output stays in the tool response.
 
 ## Integrate with a desktop host
 

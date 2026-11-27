@@ -3,7 +3,7 @@ const {randomUUID} = require('node:crypto');
 const name = 'wake_on_exec_completion';
 const spec = {
   type: 'function', name, deferLoading: false,
-  description: 'For finite long commands, start exec_command with a short yield. If it returns a running session_id and later work depends on the result, register that session_id here in the same turn instead of polling write_stdin. After successful registration end the turn when only waiting. Desktop queues a continuation for this chat on exit. On wake, pass the result_id from the notice to read command output. Supply one argument at a time. Keep SSH attached to the remote command. Skip interactive commands and servers.',
+  description: 'For finite long commands, start exec_command with a short yield. If it returns a running session_id and later work depends on the result, register that session_id here in the same turn instead of polling write_stdin. When only waiting, end this turn with a brief final reply in the user’s language naming the pending work and what you will check on return. Desktop queues a continuation for this chat on exit. On wake, read the result_id, continue the task and give its outcome in your final reply. Supply one argument at a time. Keep SSH attached to the remote command. Skip interactive commands and servers.',
   inputSchema: {type:'object',properties:{session_id:{type:'integer'},result_id:{type:'string'}},additionalProperties:false}
 };
 const reply = (success,text) => ({success,contentItems:[{type:'inputText',text}]});
@@ -27,7 +27,7 @@ function createCompletion(request, warn = () => {}) {
     job.sent = true;
     job.clientId = randomUUID();
     const text = 'Desktop background command finished. Call wake_on_exec_completion with ' +
-      JSON.stringify({result_id:job.itemId}) + ' to read the result and continue the existing task.';
+      JSON.stringify({result_id:job.itemId}) + ' to read the result and continue the existing task. When the task ends, give the user a visible final reply in their language with the verified outcome or the blocker. If waiting on another registered command, end that turn with a brief final progress update.';
     request('thread/queue/add',{threadId,clientUserMessageId:job.clientId,input:[{type:'text',text,text_elements:[]}]}).then(r=>{
       job.receipt = r?.queuedSubmission?.id;
       if (job.cancelled && job.receipt) remove(threadId,job.receipt);
@@ -79,7 +79,7 @@ function createCompletion(request, warn = () => {}) {
     if(!job) return reply(false,'No matching native exec in this chat and turn. Use normal exec result collection.');
     if(job.result && !job.armed) return reply(true,'Command already finished. Read it now with '+JSON.stringify({result_id:job.itemId}));
     job.armed=true;
-    return reply(true,'Completion registered for this chat. End this turn now if only waiting for this result. Desktop will start the next turn when the command exits.');
+    return reply(true,'Completion registered for this chat. When only waiting, write one short sentence as your visible final reply in the user’s language: say what is pending and what you will verify when it finishes. Then end this turn. Desktop will continue automatically when the command exits.');
   }
   return {observe,register,clear};
 }

@@ -26,12 +26,15 @@ async function check() {
   assert.match((await register('A',4)).contentItems[0].text,/already finished/);
   assert.equal((await register('B',3)).success,false);
   assert.equal((await register('A',3,'other')).success,false);
-  assert.equal((await register('A',3)).success,true);
+  const registered = await register('A',3);
+  assert.equal(registered.success,true);
+  assert.match(registered.contentItems[0].text,/visible final reply.*pending/);
   end('A');
   command('A',3,'item/completed');
   command('A',3,'item/completed');
   end('A');
   assert.deepEqual(queues().map(([,p])=>p.threadId),['A']);
+  assert.match(queues()[0][1].input[0].text,/visible final reply.*verified outcome or the blocker/);
   assert.doesNotMatch(queues()[0][1].input[0].text,/private command output/);
   wake.clear('A');
   await new Promise(setImmediate);
